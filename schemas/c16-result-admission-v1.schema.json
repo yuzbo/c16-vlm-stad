@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/c16/result-admission-v1.schema.json",
+  "title": "C16 two-phase experiment and paper-result admission manifest",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "run_id",
+    "prepared_at_utc",
+    "request",
+    "task",
+    "identities",
+    "supervision",
+    "experiment",
+    "authorization",
+    "post_run"
+  ],
+  "properties": {
+    "schema_version": {"const": "c16.result-admission.v1"},
+    "run_id": {"type": "string", "pattern": "^[A-Z0-9][A-Z0-9._-]{2,63}$"},
+    "prepared_at_utc": {"type": "string", "format": "date-time", "pattern": "Z$"},
+    "request": {
+      "type": "object",
+      "required": ["evidence_class", "comparison_scope", "temporal_protocol", "paper_destination"],
+      "properties": {
+        "evidence_class": {
+          "enum": ["infrastructure_evidence", "pilot_diagnostic", "official_main_result", "secondary_non_comparable"]
+        },
+        "comparison_scope": {
+          "oneOf": [
+            {"enum": ["controlled_validation", "external_benchmark"]},
+            {"type": "null"}
+          ]
+        },
+        "temporal_protocol": {"enum": ["offline_full_video", "strict_causal"]},
+        "paper_destination": {
+          "enum": ["none", "appendix_diagnostic", "controlled_validation_table", "external_benchmark_table"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "task": {
+      "type": "object",
+      "required": ["name", "spatial_tubes", "temporal_intervals", "fine_action_classes"],
+      "properties": {
+        "name": {"const": "spatio_temporal_action_detection"},
+        "spatial_tubes": {"const": true},
+        "temporal_intervals": {"const": true},
+        "fine_action_classes": {"const": true}
+      },
+      "additionalProperties": false
+    },
+    "identities": {
+      "type": "object",
+      "required": ["dataset", "split", "evaluator", "model", "upstream"],
+      "properties": {
+        "dataset": {
+          "type": "object",
+          "required": ["repository_id", "revision", "annotation", "class_map"],
+          "properties": {
+            "repository_id": {"const": "MCG-NJU/SportsAction"},
+            "revision": {"const": "01600ce7eabbf42a5ee7c82b82f49a11597b3a5f"},
+            "annotation": {"$ref": "#/$defs/artifact"},
+            "class_map": {"$ref": "#/$defs/artifact"}
+          },
+          "additionalProperties": false
+        },
+        "split": {
+          "type": "object",
+          "required": ["name", "manifest", "coverage", "expected_videos", "selected_videos", "heldout_test_accessed"],
+          "properties": {
+            "name": {"enum": ["train_core", "train_diagnostic", "official_validation", "external_benchmark"]},
+            "manifest": {"$ref": "#/$defs/artifact"},
+            "coverage": {"enum": ["subset", "complete"]},
+            "expected_videos": {"type": "integer", "minimum": 1},
+            "selected_videos": {"type": "integer", "minimum": 1},
+            "heldout_test_accessed": {"const": false}
+          },
+          "additionalProperties": false
+        },
+        "evaluator": {
+          "type": "object",
+          "required": ["repository", "commit", "entrypoint", "implementation", "command", "metrics"],
+          "properties": {
+            "repository": {"const": "https://github.com/MCG-NJU/MultiSports"},
+            "commit": {"const": "a29e291c6000d0491eef539b346dc59e1a402eda"},
+            "entrypoint": {"const": "evaluate_multisports.py"},
+            "implementation": {"$ref": "#/$defs/artifact"},
+            "command": {"type": "string", "minLength": 1},
+            "metrics": {"const": ["frameAP", "videoAP", "videoAP_all"]}
+          },
+          "additionalProperties": false
+        },
+        "model": {
+          "type": "object",
+          "required": ["model_id", "model_revision", "processor_revision", "checkpoint_manifest", "environment", "code_identity", "config"],
+          "properties": {
+            "model_id": {"type": "string", "minLength": 1},
+            "model_revision": {"type": "string", "minLength": 7},
+            "processor_revision": {"type": "string", "minLength": 7},
+            "checkpoint_manifest": {"$ref": "#/$defs/artifact"},
+            "environment": {"$ref": "#/$defs/artifact"},
+            "code_identity": {"$ref": "#/$defs/artifact"},
+            "config": {"$ref": "#/$defs/artifact"}
+          },
+          "additionalProperties": false
+        },
+        "upstream": {
+          "type": "object",
+          "required": ["proposal_track_manifest", "temporal_protocol", "future_horizon_frames"],
+          "properties": {
+            "proposal_track_manifest": {"$ref": "#/$defs/artifact"},
+            "temporal_protocol": {"enum": ["offline_full_video", "strict_causal"]},
+            "future_horizon_frames": {
+              "oneOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "supervision": {
+      "type": "object",
+      "required": ["ledger", "firewall_report", "firewall_tests_pass", "fine_target_entered_model_or_loss", "diagnostic_evaluator_isolated", "checkpoint_selection_source"],
+      "properties": {
+        "ledger": {"$ref": "#/$defs/artifact"},
+        "firewall_report": {"$ref": "#/$defs/artifact"},
+        "firewall_tests_pass": {"const": true},
+        "fine_target_entered_model_or_loss": {"const": false},
+        "diagnostic_evaluator_isolated": {"const": true},
+        "checkpoint_selection_source": {"const": "train_core_label_free_only"}
+      },
+      "additionalProperties": false
+    },
+    "experiment": {
+      "type": "object",
+      "required": ["claim", "non_claims", "baselines", "seeds", "search_budget", "compute", "stop_rules", "outputs"],
+      "properties": {
+        "claim": {"type": "string", "minLength": 1},
+        "non_claims": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "baselines": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "required": ["id", "config", "temporal_protocol", "matched_budget"],
+            "properties": {
+              "id": {"type": "string", "minLength": 1},
+              "config": {"$ref": "#/$defs/artifact"},
+              "temporal_protocol": {"enum": ["offline_full_video", "strict_causal"]},
+              "matched_budget": {"const": true}
+            },
+            "additionalProperties": false
+          }
+        },
+        "seeds": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "integer", "minimum": 0}},
+        "search_budget": {
+          "type": "object",
+          "required": ["max_configs", "selection_rule", "shared_with_baselines"],
+          "properties": {
+            "max_configs": {"type": "integer", "minimum": 1},
+            "selection_rule": {"type": "string", "minLength": 1},
+            "shared_with_baselines": {"const": true}
+          },
+          "additionalProperties": false
+        },
+        "compute": {
+          "type": "object",
+          "required": ["gpu_count", "gpu_hours_cap", "wall_minutes_cap"],
+          "properties": {
+            "gpu_count": {"type": "integer", "minimum": 0},
+            "gpu_hours_cap": {"type": "number", "minimum": 0},
+            "wall_minutes_cap": {"type": "integer", "minimum": 1}
+          },
+          "additionalProperties": false
+        },
+        "stop_rules": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "outputs": {
+          "type": "object",
+          "required": ["prediction_dir", "checkpoint_dir", "log_dir", "normalized_result_path"],
+          "properties": {
+            "prediction_dir": {"$ref": "#/$defs/relativePath"},
+            "checkpoint_dir": {"$ref": "#/$defs/relativePath"},
+            "log_dir": {"$ref": "#/$defs/relativePath"},
+            "normalized_result_path": {"$ref": "#/$defs/relativePath"}
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "authorization": {
+      "type": "object",
+      "required": ["decision", "scope", "approved_by", "approved_at_utc"],
+      "properties": {
+        "decision": {"enum": ["PENDING_USER_APPROVAL", "APPROVED", "REJECTED"]},
+        "scope": {"type": "string", "minLength": 1},
+        "approved_by": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+        "approved_at_utc": {"oneOf": [{"type": "string", "format": "date-time", "pattern": "Z$"}, {"type": "null"}]}
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties": {"decision": {"const": "APPROVED"}}, "required": ["decision"]},
+          "then": {"properties": {"approved_by": {"type": "string", "minLength": 1}, "approved_at_utc": {"type": "string", "format": "date-time", "pattern": "Z$"}}},
+          "else": {"properties": {"approved_by": {"type": "null"}, "approved_at_utc": {"type": "null"}}}
+        }
+      ]
+    },
+    "post_run": {
+      "type": "object",
+      "required": ["started", "completed", "completed_videos", "per_seed", "official_evaluator_log", "normalized_result", "local_reproduction", "independent_integrity_audit"],
+      "properties": {
+        "started": {"type": "boolean"},
+        "completed": {"type": "boolean"},
+        "completed_videos": {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "null"}]},
+        "per_seed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["seed", "checkpoint", "prediction", "run_log"],
+            "properties": {
+              "seed": {"type": "integer", "minimum": 0},
+              "checkpoint": {"$ref": "#/$defs/artifact"},
+              "prediction": {"$ref": "#/$defs/artifact"},
+              "run_log": {"$ref": "#/$defs/artifact"}
+            },
+            "additionalProperties": false
+          }
+        },
+        "official_evaluator_log": {"$ref": "#/$defs/nullableArtifact"},
+        "normalized_result": {"$ref": "#/$defs/nullableArtifact"},
+        "local_reproduction": {"$ref": "#/$defs/check"},
+        "independent_integrity_audit": {"$ref": "#/$defs/check"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "relativePath": {"type": "string", "minLength": 1, "pattern": "^(?![A-Za-z]:)(?![/\\\\])(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$)).+$"},
+    "artifact": {
+      "type": "object",
+      "required": ["path", "sha256"],
+      "properties": {"path": {"$ref": "#/$defs/relativePath"}, "sha256": {"$ref": "#/$defs/sha256"}},
+      "additionalProperties": false
+    },
+    "nullableArtifact": {
+      "oneOf": [{"$ref": "#/$defs/artifact"}, {"type": "null"}]
+    },
+    "check": {
+      "type": "object",
+      "required": ["status", "artifact"],
+      "properties": {
+        "status": {"enum": ["NOT_RUN", "PASS", "FAIL"]},
+        "artifact": {"$ref": "#/$defs/nullableArtifact"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

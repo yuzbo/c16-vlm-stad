@@ -1,0 +1,42 @@
+# Research traces and local state
+.aris/traces/
+.aris/meta/
+.cvpr-pro-lab/
+ixasar2/
+
+# Python / IDE
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.venv/
+build/
+dist/
+*.egg-info/
+.idea/
+.vscode/
+
+# Datasets, checkpoints, and large experiment artifacts
+data/
+datasets/
+checkpoints/
+pretrained/
+outputs/
+runs/
+wandb/
+external/
+literature/originals/**/*.pdf
+*.pth
+*.pt
+*.ckpt
+*.onnx
+
+# Local credentials and machine-specific settings
+.env
+.env.*
+REMOTE_RESOURCES*.md
+DATASET_ACCESS_PLAN*.md
